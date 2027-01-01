@@ -1,21 +1,47 @@
-﻿{
+{
   "name": "cad-xray",
   "version": "0.1.0",
-  "description": "X-ray your CAD files without installing any CAD software. Zero-dependency CLI + agent skill that reads STEP/STL/DXF and produces a human-readable report (assembly tree, part count, geometry, units) in Chinese or English.",
+  "description": "X-ray your CAD files without installing any CAD software. Zero-dependency CLI + agent skill that reads STEP/STL/DXF/IGES and produces a human-readable report (assembly tree, per-part bounding box, BOM, geometry, units) in Chinese or English.",
   "type": "module",
-  "bin": { "cad-xray": "src/cli.js" },
+  "bin": {
+    "cad-xray": "src/cli.js"
+  },
   "exports": {
     "./step": "./src/step.js",
     "./stl": "./src/stl.js",
-    "./dxf": "./src/dxf.js"
+    "./dxf": "./src/dxf.js",
+    "./iges": "./src/iges.js"
   },
   "scripts": {
     "test": "node --test test/",
     "demo": "node src/cli.js examples --out cad-xray-report"
   },
-  "keywords": ["cad", "step", "stl", "dxf", "solidworks", "engineering", "bom", "assembly", "agent-skill", "mcp", "mechanical"],
+  "keywords": [
+    "agent-skill",
+    "assembly",
+    "bom",
+    "cad",
+    "dxf",
+    "engineering",
+    "iges",
+    "mcp",
+    "mechanical",
+    "solidworks",
+    "step",
+    "stl"
+  ],
   "license": "MIT",
-  "engines": { "node": ">=18" },
-  "files": ["src", "skill", "README.md", "LICENSE"],
-  "repository": { "type": "git", "url": "https://github.com/sekiro-zZ/cad-xray.git" }
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "src",
+    "skill",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sekiro-zZ/cad-xray.git"
+  }
 }

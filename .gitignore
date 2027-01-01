@@ -22,3 +22,5 @@ _probe.mjs
 !examples/*.stp
 !examples/*.stl
 !examples/*.dxf
+!examples/*.igs
+!examples/*.iges

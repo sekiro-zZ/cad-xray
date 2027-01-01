@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { parseStep, decodeStepString } from '../src/step.js';
 import { parseStl } from '../src/stl.js';
 import { parseDxf } from '../src/dxf.js';
+import { parseIges } from '../src/iges.js';
 
 const ex = (n) => fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'examples', n));
 
@@ -52,4 +53,29 @@ test('DXF entities, layers, extents', () => {
   assert.equal(r.layerCount, 3);
   assert.ok(r.layers.includes('OUTLINE') && r.layers.includes('CENTER'));
   assert.deepEqual(r.extents.size, [120, 80, 0]);
+});
+
+test('STEP BOM quantities', () => {
+  const r = parseStep(ex('bracket.step'));
+  const q = Object.fromEntries(r.bom.map(b => [b.name, b.quantity]));
+  assert.equal(q['Base Plate'], 1);
+  assert.equal(q['Arm'], 1);
+  assert.equal(q['Bracket Assembly'], 0);
+});
+
+test('STEP per-part bounding box', () => {
+  const r = parseStep(ex('bracket.step'));
+  const bp = r.partsDetail.find(p => p.name === 'Base Plate');
+  assert.ok(bp && bp.bbox, 'Base Plate should have a bbox');
+  assert.ok(Math.abs(bp.bbox.size[0] - 10) < 1e-6);
+});
+
+test('IGES metadata + entities', () => {
+  const r = parseIges(ex('sample.igs'));
+  assert.equal(r.unit, 'mm');
+  assert.equal(r.entityTotal, 3);
+  assert.equal(r.entities.Line, 1);
+  assert.equal(r.entities['Circular arc'], 1);
+  assert.equal(r.entities.Point, 1);
+  assert.equal(r.fileName, 'sample.igs');
 });

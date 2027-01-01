@@ -41,6 +41,7 @@ function keyMetric(r, t, lang) {
   if (r.format === 'STL') return `${f(r.triangleCount, 0)} ${t.triangles} · ${vec(r.bbox.size, r.assumedUnit)} · ${t.watertight}:${r.watertight ? t.yes : t.no}`;
   if (r.format === 'STEP') return `${r.partCount} ${lang === 'zh' ? '零件' : 'parts'} · ${r.instanceCount} ${lang === 'zh' ? '实例' : 'inst'} · ${r.faceCount} ${lang === 'zh' ? '面' : 'faces'} · ${r.unit}`;
   if (r.format === 'DXF') return `${r.entityTotal} ${lang === 'zh' ? '实体' : 'entities'} · ${r.layerCount} ${lang === 'zh' ? '图层' : 'layers'} · ${r.unit}`;
+  if (r.format === 'IGES') return `${r.entityTotal} ${lang === 'zh' ? '实体' : 'entities'} · ${r.unit}`;
   return r.format;
 }
 
@@ -71,6 +72,12 @@ function fileSection(r, t, lang) {
       L.push(`\n### ${t.tree}\n`);
       const tl = []; r.tree.forEach(n => treeLines(n, 0, tl)); L.push('```'); L.push(...tl); L.push('```');
     }
+  if (r.bom && r.bom.length) {
+      L.push('\n### ' + (lang === 'zh' ? '物料清单 (BOM)' : 'Bill of materials') + '\n');
+      L.push('| ' + (lang === 'zh' ? '零件' : 'Part') + ' | ' + (lang === 'zh' ? '数量' : 'Qty') + ' | ' + (lang === 'zh' ? '包围盒' : 'Bounding box') + ' (' + r.unit + ') |');
+      L.push('| --- | --- | --- |');
+      for (const b of r.bom) L.push('| ' + b.name + ' | ' + b.quantity + ' | ' + (b.bbox ? vec(b.bbox.size, '') : '—') + ' |');
+    }
   } else if (r.format === 'DXF') {
     L.push(`- ${t.version}: ${r.version} · ${t.unit}: ${r.unit}`);
     L.push(`- ${t.entities}: ${r.entityTotal} · ${t.layers}: ${r.layerCount} · ${t.blocks}: ${r.blockCount}`);
@@ -78,6 +85,11 @@ function fileSection(r, t, lang) {
     const ent = Object.entries(r.entities).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}×${v}`).join(', ');
     if (ent) L.push(`- ${lang === 'zh' ? '实体明细' : 'entity breakdown'}: ${ent}`);
     if (r.layers.length) L.push(`- ${t.layers}: ${r.layers.join(', ')}`);
+  } else if (r.format === 'IGES') {
+    L.push(`- ${t.origin}: ${r.originatingSystem || '—'} · ${t.unit}: ${r.unit} · ${lang === 'zh' ? '比例' : 'scale'}: ${r.scale}`);
+    L.push(`- ${t.entities}: ${r.entityTotal} · ${lang === 'zh' ? '目录项' : 'directory entries'}: ${r.directoryCount}`);
+    const ent = Object.entries(r.entities).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}×${v}`).join(', ');
+    if (ent) L.push(`- ${lang === 'zh' ? '实体明细' : 'entity breakdown'}: ${ent}`);
   }
   return L;
 }
@@ -136,4 +148,17 @@ footer{color:#7d8d95;font-size:12px;margin-top:20px}
 ${cards}
 <footer>${t.note}: ${t.massNote} ${t.cylNote}</footer>
 </div></body></html>`;
+}
+
+const csvCell = (v) => { const t = String(v ?? ''); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+
+// CSV bill of materials for a STEP result. BOM-prefixed for Excel Chinese compatibility.
+export function renderBomCsv(r) {
+  const u = r.unit || '';
+  const rows = [['零件名称', '数量', '长', '宽', '高', '单位']];
+  for (const b of r.bom || []) {
+    const sz = b.bbox ? b.bbox.size.map(v => Number(v.toFixed(3))) : ['', '', ''];
+    rows.push([b.name, b.quantity, ...sz, u]);
+  }
+  return '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
 }

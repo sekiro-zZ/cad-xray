@@ -5,10 +5,11 @@ import path from 'node:path';
 import { parseStep } from './step.js';
 import { parseStl } from './stl.js';
 import { parseDxf } from './dxf.js';
-import { renderMarkdown, renderHtml } from './report.js';
+import { parseIges } from './iges.js';
+import { renderMarkdown, renderHtml, renderBomCsv } from './report.js';
 
 const VERSION = '0.1.0';
-const EXT = new Set(['.step', '.stp', '.stl', '.dxf']);
+const EXT = new Set(['.step', '.stp', '.stl', '.dxf', '.igs', '.iges']);
 
 function help() {
   console.log(`cad-xray v${VERSION} — X-ray your CAD files without installing any CAD software.
@@ -23,16 +24,18 @@ Options:
   --json           Also print JSON to stdout
   --no-html        Skip HTML report
   --no-md          Skip Markdown report
+  --bom            Also write a CSV bill of materials per STEP file
   --quiet          Only print the output path
   -h, --help       Show this help
 
 Supported: .step / .stp (assembly tree, parts, units, complexity),
-           .stl (geometry, volume, watertightness, mass), .dxf (entities, layers, extents).
+           .stl (geometry, volume, watertightness, mass), .dxf (entities, layers, extents),
+           .igs/.iges (entities, units, metadata).
 No SolidWorks / FreeCAD / AutoCAD required. Reports use relative paths only.`);
 }
 
 function parseArgs(argv) {
-  const o = { inputs: [], out: 'cad-xray-report', lang: 'zh', density: 7.85, json: false, html: true, md: true, quiet: false };
+  const o = { inputs: [], out: 'cad-xray-report', lang: 'zh', density: 7.85, json: false, html: true, md: true, bom: false, quiet: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '-h' || a === '--help') o.help = true;
@@ -42,6 +45,7 @@ function parseArgs(argv) {
     else if (a === '--json') o.json = true;
     else if (a === '--no-html') o.html = false;
     else if (a === '--no-md') o.md = false;
+    else if (a === '--bom') o.bom = true;
     else if (a === '--quiet') o.quiet = true;
     else if (a.startsWith('-')) { console.error('Unknown option: ' + a); process.exit(2); }
     else o.inputs.push(a);
@@ -74,6 +78,7 @@ function parseFile(file, density) {
     if (ext === '.step' || ext === '.stp') return parseStep(buf);
     if (ext === '.stl') return parseStl(buf, { density });
     if (ext === '.dxf') return parseDxf(buf);
+    if (ext === '.igs' || ext === '.iges') return parseIges(buf);
     return { format: ext.slice(1).toUpperCase(), unsupported: ext };
   } catch (e) {
     return { format: ext.slice(1).toUpperCase(), error: e.message };
@@ -100,6 +105,14 @@ function main() {
   const jp = path.join(o.out, 'report.json'); fs.writeFileSync(jp, JSON.stringify(results, null, 2)); written.push(jp);
   if (o.html) { const p = path.join(o.out, 'report.html'); fs.writeFileSync(p, renderHtml(results, { lang: o.lang, version: VERSION })); written.push(p); }
 
+  if (o.bom) {
+    for (const r of results) {
+      if (r.format === 'STEP' && r.bom) {
+        const fn = r.name.replace(/[\\/]/g, '_') + '.bom.csv';
+        const p = path.join(o.out, fn); fs.writeFileSync(p, renderBomCsv(r)); written.push(p);
+      }
+    }
+  }
   if (o.json) { console.log(JSON.stringify(results, null, 2)); return; }
   if (!o.quiet) {
     const zh = o.lang === 'zh';
@@ -110,6 +123,7 @@ function main() {
       else if (r.format === 'STEP') line = `✓ ${r.name}  [STEP ${r.ap}] ${r.partCount} ${zh ? '零件' : 'parts'} / ${r.instanceCount} ${zh ? '实例' : 'instances'} / ${r.faceCount} ${zh ? '面' : 'faces'} / ${r.unit}`;
       else if (r.format === 'STL') line = `✓ ${r.name}  [STL] ${r.triangleCount} ${zh ? '三角面' : 'tris'} / ${r.watertight ? (zh ? '水密' : 'watertight') : (zh ? '非水密' : 'open')} / ${r.mass_g.toFixed(2)} g`;
       else if (r.format === 'DXF') line = `✓ ${r.name}  [DXF] ${r.entityTotal} ${zh ? '实体' : 'entities'} / ${r.layerCount} ${zh ? '图层' : 'layers'}`;
+      else if (r.format === 'IGES') line = `✓ ${r.name}  [IGES] ${r.entityTotal} ${zh ? '实体' : 'entities'} / ${r.unit}`;
       else line = `• ${r.name}  [${r.format}] ${r.unsupported || ''}`;
       console.log('  ' + line);
     }

@@ -8,9 +8,10 @@
 ![deps](https://img.shields.io/badge/dependencies-0-brightgreen)
 
 `cad-xray` is a **zero-dependency** command-line tool **and agent skill** that reads
-`STEP`, `STL` and `DXF` files and produces a human-readable report — assembly
-structure tree (with decoded Chinese part names), part / solid / face counts, a
-holes/shafts proxy, units, tolerance, geometry, volume, mass and watertightness —
+`STEP`, `STL`, `DXF` and `IGES` files and produces a human-readable report —
+assembly structure tree (with decoded Chinese part names), per-part bounding box,
+a CSV bill of materials, part / solid / face counts, a holes/shafts proxy, units,
+tolerance, geometry, volume, mass and watertightness —
 in **Chinese or English**, as Markdown + HTML + JSON.
 
 It runs **fully offline**. No CAD kernel, no COM automation, no cloud, no account.
@@ -32,10 +33,12 @@ package. `cad-xray` fills that gap: point it at files, get a report.
 
 - **STEP** (`.step` / `.stp`, AP203 / AP214 / AP242): assembly **structure tree**,
   part names (decodes `\X2\` Unicode escapes → 中文), part & instance counts,
-  solid / face / cylindrical-face counts, units, tolerance, originating software.
+  solid / face / cylindrical-face counts, units, tolerance, originating software,
+  **per-part bounding box** and a **CSV bill of materials** (`--bom`).
 - **STL** (binary + ASCII): triangle count, bounding box, surface area, signed
   **volume**, **watertightness** (manifold edge check), **mass estimate** from density.
 - **DXF** (ASCII): entity counts by type, layers, blocks, drawing extents, units, version.
+- **IGES** (`.igs` / `.iges`): entity counts by type, units, scale, originating system, author/org.
 - **Reports**: Markdown, self-contained HTML, and machine-readable JSON.
 - **Agent skill**: ships a `SKILL.md` so Claude Code / Codex / Cursor etc. can run it.
 - **Privacy-first**: reports use **relative paths only**; nothing leaves your machine.
@@ -67,10 +70,11 @@ Then just ask your agent: *"看看这个 STEP 装配体有哪些零件"* or *"x-
 Running `cad-xray examples` (the bundled synthetic samples) produces:
 
 ```text
-cad-xray · 解析了 3 个文件
+cad-xray · 解析了 4 个文件
   ✓ bracket.step  [STEP AP242] 3 零件 / 2 实例 / 1 面 / mm
   ✓ cube.stl      [STL] 12 三角面 / 水密 / 7.85 g
   ✓ plate.dxf     [DXF] 7 实体 / 3 图层
+  ✓ sample.igs    [IGES] 3 实体 / mm
 ```
 
 `report.md` (excerpt):
@@ -104,6 +108,7 @@ cad-xray · 解析了 3 个文件
 | `--density <n>` | STL material density (g/cm³) | `7.85` (steel) |
 | `--json` | print JSON to stdout | off |
 | `--no-html` / `--no-md` | skip a report format | both on |
+| `--bom` | write a CSV bill of materials per STEP file | off |
 | `--quiet` | print only the output dir | off |
 
 Common densities: steel `7.85`, aluminium `2.7`, PLA `1.24`, ABS `1.04`, resin `1.1`.
@@ -116,7 +121,7 @@ Common densities: steel `7.85`, aluminium `2.7`, PLA `1.24`, ABS `1.04`, resin `
 | STL `.stl` | ✅ | binary & ASCII; geometry + mass |
 | DXF `.dxf` | ✅ | ASCII; entities/layers/extents |
 | DXF (binary) | ⚠️ | detected, reported as unsupported |
-| IGES `.igs/.iges` | 🗓️ | planned |
+| IGES `.igs/.iges` | ✅ | entities, units, metadata |
 | SLDPRT / SLDDRW / DWG / EXB | ❌ | proprietary — export to STEP/STL/DXF first |
 
 ## Limitations (read me)
@@ -125,6 +130,9 @@ Common densities: steel `7.85`, aluminium `2.7`, PLA `1.24`, ABS `1.04`, resin `
   not reconstruct B-rep or evaluate features exactly.
 - **Cylindrical-face count ≈ holes/shafts**, a heuristic, not an exact feature count.
 - **STL mass assumes millimetres.** `mass(g) = volume(mm³) × density / 1000`.
+- **Exact solid volume/mass from STEP B-rep needs a CAD kernel** and is not computed;
+  export STL for accurate mass. Per-part **bounding box** is computed (best-effort;
+  a sub-assembly's box may be partial).
 - **Native SolidWorks / AutoCAD / CAXA files are not parsed.** Export an open
   format (STEP for structure, STL for geometry, DXF for 2D) first.
 - A STEP **filename** may appear garbled if the exporter dropped its encoding;
@@ -138,10 +146,11 @@ blocks real CAD files; only synthetic samples under `examples/` are tracked.
 
 ## Roadmap
 
-- [ ] IGES read support
-- [ ] Per-part bounding box & volume from STEP tessellation
+- [x] IGES read support
+- [x] Per-part bounding box from STEP geometry
+- [x] BOM export (CSV) with instance quantities
+- [ ] Exact per-part solid volume/mass from STEP (needs a CAD kernel — use STL meanwhile)
 - [ ] Thumbnail contact sheet (via OS shell, optional)
-- [ ] BOM export (CSV) with instance quantities
 - [ ] GitHub Action: report on CAD files in a PR
 
 ## Development
@@ -162,12 +171,14 @@ Contributions welcome. Please keep it **zero-dependency** and **offline**.
 ## 中文说明
 
 **cad-xray** 是一个零依赖的命令行工具 + AI 助手技能，能在**不安装任何 CAD 软件**的
-情况下读取 `STEP / STL / DXF` 文件，生成中文体检报告：
+情况下读取 `STEP / STL / DXF / IGES` 文件，生成中文体检报告：
 
 - **STEP 装配体**：还原带中文名的零件结构树、零件数 / 装配实例数 / 实体 / 面 /
   圆柱面（孔轴近似）数量、单位、公差、导出软件。
 - **STL**：三角面数、包围盒、表面积、体积、是否水密、按密度估算质量。
 - **DXF**：实体分类计数、图层、块、图幅范围、单位、版本。
+- **IGES**：实体分类计数、单位、比例、来源软件、作者/组织。
+- **STEP 每零件包围盒** + `--bom` 导出带数量的 **CSV 物料清单**。
 
 报告输出 Markdown + HTML + JSON，**完全离线**，只用相对路径，不泄露本机隐私。
 
