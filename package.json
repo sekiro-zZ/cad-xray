@@ -1,0 +1,21 @@
+﻿{
+  "name": "cad-xray",
+  "version": "0.1.0",
+  "description": "X-ray your CAD files without installing any CAD software. Zero-dependency CLI + agent skill that reads STEP/STL/DXF and produces a human-readable report (assembly tree, part count, geometry, units) in Chinese or English.",
+  "type": "module",
+  "bin": { "cad-xray": "src/cli.js" },
+  "exports": {
+    "./step": "./src/step.js",
+    "./stl": "./src/stl.js",
+    "./dxf": "./src/dxf.js"
+  },
+  "scripts": {
+    "test": "node --test test/",
+    "demo": "node src/cli.js examples --out cad-xray-report"
+  },
+  "keywords": ["cad", "step", "stl", "dxf", "solidworks", "engineering", "bom", "assembly", "agent-skill", "mcp", "mechanical"],
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "files": ["src", "skill", "README.md", "LICENSE"],
+  "repository": { "type": "git", "url": "https://github.com/sekiro-zZ/cad-xray.git" }
+}

@@ -1,0 +1,24 @@
+﻿node_modules/
+cad-xray-report/
+*-report/
+*.log
+_probe.mjs
+.DS_Store
+
+# Never commit real CAD files. Only the synthetic samples under examples/ are allowed.
+*.step
+*.stp
+*.stl
+*.dxf
+*.sldprt
+*.sldasm
+*.slddrw
+*.dwg
+*.exb
+*.iges
+*.igs
+*.pdf
+!examples/*.step
+!examples/*.stp
+!examples/*.stl
+!examples/*.dxf
