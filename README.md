@@ -138,6 +138,19 @@ Common densities: steel `7.85`, aluminium `2.7`, PLA `1.24`, ABS `1.04`, resin `
 - A STEP **filename** may appear garbled if the exporter dropped its encoding;
   **part names still decode correctly** from `\X2\` escapes.
 
+## Native SolidWorks files
+
+The core reader stays zero-dependency and cross-platform, so it does not parse
+proprietary `.SLDPRT/.SLDASM/.SLDDRW`. On Windows with SolidWorks installed, the
+optional [`solidworks-bridge/`](solidworks-bridge/) drives SolidWorks to export them:
+
+```powershell
+.\solidworks-bridge\Export-SolidWorks.ps1 -Path "C:\parts" -OutDir .\out -Format stl -Recurse
+node src/cli.js .\out --density 7.85 --bom
+```
+
+See [`solidworks-bridge/README.md`](solidworks-bridge/README.md) for details.
+
 ## Privacy
 
 `cad-xray` runs entirely on your machine, offline. Reports contain **relative
@@ -149,6 +162,7 @@ blocks real CAD files; only synthetic samples under `examples/` are tracked.
 - [x] IGES read support
 - [x] Per-part bounding box from STEP geometry
 - [x] BOM export (CSV) with instance quantities
+- [x] Native SolidWorks export bridge ([`solidworks-bridge/`](solidworks-bridge/), Windows + SolidWorks)
 - [ ] Exact per-part solid volume/mass from STEP (needs a CAD kernel — use STL meanwhile)
 - [ ] Thumbnail contact sheet (via OS shell, optional)
 - [ ] GitHub Action: report on CAD files in a PR

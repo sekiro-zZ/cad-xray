@@ -35,7 +35,7 @@ usually what they care about; for a printed part, volume / mass / watertightness
 - STEP cylindrical-face count is a rough proxy for hole/shaft features, not an exact count.
 - STEP per-part bounding box is best-effort (a sub-assembly's box may be partial). Exact solid volume/mass from STEP B-rep needs a CAD kernel; export STL for accurate mass.
 - STL mass assumes the model is in millimetres; volume(mm³) × density / 1000 = grams.
-- Native `.sldprt/.sldasm/.dwg/.exb` are not parsed — ask the user to export STEP/STL/DXF/IGES first.
+- Native `.sldprt/.sldasm/.dwg/.exb` are not parsed by the core reader. Ask the user to export STEP/STL/DXF/IGES first; on Windows with SolidWorks installed, run `solidworks-bridge/Export-SolidWorks.ps1 -Path <file-or-folder> -OutDir <dir> -Format step` to export automatically, then run cad-xray on the output.
 - A STEP filename may show mojibake if the exporter dropped its encoding; part names still decode correctly.
 
 ## Privacy
